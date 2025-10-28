@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vue To-Do List</title>
+    <!-- Vue.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: linear-gradient(to right, #ff7e5f, #feb47b); /* Gradient background */
+            color: #333; /* Text color */
+            min-height: 100vh; /* Ensure the background covers the full viewport height */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        body[data-theme="dark"] {
+            background: linear-gradient(to right, #333, #555);
+            color: #fff;
+        }
+        h1 {
+            color: #fff; /* Make the heading stand out on the gradient background */
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        li {
+            padding: 10px;
+            border: 1px solid #fff;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            background-color: rgba(255, 255, 255, 0.8); /* Semi-transparent background for tasks */
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+        li:hover {
+            transform: scale(1.02);
+        }
+        button {
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+        button:hover {
+            background-color: darkred;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1>Barns To-Do List</h1>
+        <input 
+            v-model="newTask" 
+            placeholder="Add a new task" 
+            @keydown.enter="addTask" 
+        />
+        <input v-model="searchQuery" placeholder="Search tasks" />
+        <button @click="addTask">Add Task</button>
+        <button @click="toggleTheme">Toggle Dark Mode</button>
+        <ul>
+            <li v-for="(task, index) in filteredTasks" :key="index">
+                <input type="checkbox" v-model="task.completed" />
+                <span :style="{ textDecoration: task.completed ? 'line-through' : 'none' }">
+                    {{ task.text }}
+                </span>
+                <button @click="task.isEditing = true">Edit</button>
+                <button @click="removeTask(index)">Delete</button>
+            </li>
+        </ul>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            setup() {
+                // Reactive properties
+                const newTask = Vue.ref(""); // Holds the value of the input field
+                const tasks = Vue.ref([]);  // Holds the list of tasks
+                const searchQuery = Vue.ref(""); // Holds the search query
+                const isDarkMode = Vue.ref(false);
+
+                // Add a new task to the list
+                const addTask = () => {
+                    if (newTask.value.trim() !== "") {
+                        tasks.value.push({ text: newTask.value, completed: false }); // Add the task to the list
+                        newTask.value = ""; // Clear the input field
+                        saveTasks(); // Save tasks to localStorage
+                    }
+                };
+
+                // Remove a task from the list
+                const removeTask = (index) => {
+                    tasks.value.splice(index, 1); // Remove the task at the given index
+                    saveTasks(); // Save tasks to localStorage
+                };
+
+                const filteredTasks = Vue.computed(() => {
+                    return tasks.value.filter(task =>
+                        task.text.toLowerCase().includes(searchQuery.value.toLowerCase())
+                    );
+                });
+
+                const saveTasks = () => {
+                    localStorage.setItem("tasks", JSON.stringify(tasks.value));
+                };
+
+                const loadTasks = () => {
+                    const savedTasks = JSON.parse(localStorage.getItem("tasks"));
+                    if (savedTasks) tasks.value = savedTasks;
+                };
+
+                const toggleTheme = () => {
+                    isDarkMode.value = !isDarkMode.value;
+                    document.body.setAttribute("data-theme", isDarkMode.value ? "dark" : "light");
+                };
+
+                // Call loadTasks when the app is created
+                loadTasks();
+
+                // Return properties and methods to the template
+                return { newTask, tasks, addTask, removeTask, searchQuery, filteredTasks, toggleTheme };
+            }
+        });
+
+        app.mount("#app"); // Mount the Vue app to the #app div
+    </script>
+</body>
+</html>
